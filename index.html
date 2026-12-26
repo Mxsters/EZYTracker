@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>EZY Sector Tracker</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="EZY Tracker">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ff6600">
 <style>
 :root{--bg:#f6f4f2;--card:#fff;--ink:#1d1b1a;--mute:#6d6764;--line:#e4ded9;--head:#ff6600;--headink:#fff;--accent:#b4470a;--wk:#ffad66}
 @media (prefers-color-scheme:dark){:root{--bg:#151312;--card:#1f1c1b;--ink:#f1ecea;--mute:#a59d99;--line:#35302e;--head:#ff6600;--headink:#fff;--accent:#f6a35c;--wk:#8f3f06}}
@@ -79,7 +85,7 @@ const A={};RAW.split(';').forEach(s=>{const [c,n,m,p]=s.split('|');A[c]={n,nm:m*
 const $=id=>document.getElementById(id), money=p=>'£'+(p/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
 const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], now=new Date();
 const year=2027, FIRST=2, LAST=8; // contract runs March to September
-const TRAINING_PAY=0; // pence added per training day
+const TRAINING_PAY=5035; // pence added per training day
 let month=now.getFullYear()===year?Math.min(LAST,Math.max(FIRST,now.getMonth())):FIRST, data={};
 const extra={}; // unfilled second rows
 let menu=''; // date with the leave menu open
