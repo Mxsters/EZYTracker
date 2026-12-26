@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sector Pay Log</title>
+<title>EZY Sector Tracker</title>
 <style>
-:root{--bg:#f6f4f2;--card:#fff;--ink:#1d1b1a;--mute:#6d6764;--line:#e4ded9;--head:#f4cccc;--headink:#3a1c1c;--accent:#b4470a;--wk:#fcefe2}
-@media (prefers-color-scheme:dark){:root{--bg:#151312;--card:#1f1c1b;--ink:#f1ecea;--mute:#a59d99;--line:#35302e;--head:#3b2525;--headink:#f8dede;--accent:#f6a35c;--wk:#292220}}
-:root[data-theme=light]{--bg:#f6f4f2;--card:#fff;--ink:#1d1b1a;--mute:#6d6764;--line:#e4ded9;--head:#f4cccc;--headink:#3a1c1c;--accent:#b4470a;--wk:#fcefe2}
-:root[data-theme=dark]{--bg:#151312;--card:#1f1c1b;--ink:#f1ecea;--mute:#a59d99;--line:#35302e;--head:#3b2525;--headink:#f8dede;--accent:#f6a35c;--wk:#292220}
+:root{--bg:#f6f4f2;--card:#fff;--ink:#1d1b1a;--mute:#6d6764;--line:#e4ded9;--head:#ff6600;--headink:#fff;--accent:#b4470a;--wk:#ffad66}
+@media (prefers-color-scheme:dark){:root{--bg:#151312;--card:#1f1c1b;--ink:#f1ecea;--mute:#a59d99;--line:#35302e;--head:#ff6600;--headink:#fff;--accent:#f6a35c;--wk:#8f3f06}}
+:root[data-theme=light]{--bg:#f6f4f2;--card:#fff;--ink:#1d1b1a;--mute:#6d6764;--line:#e4ded9;--head:#ff6600;--headink:#fff;--accent:#b4470a;--wk:#ffad66}
+:root[data-theme=dark]{--bg:#151312;--card:#1f1c1b;--ink:#f1ecea;--mute:#a59d99;--line:#35302e;--head:#ff6600;--headink:#fff;--accent:#f6a35c;--wk:#8f3f06}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .wrap{max-width:720px;margin:0 auto;padding:0 12px 40px}
 button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:38px}
@@ -19,7 +19,8 @@ button{cursor:pointer;padding:0 12px}button:disabled,select:disabled{opacity:.5}
 <div class="wrap">
 <style>
 header{background:var(--head);color:var(--headink);border-radius:0 0 14px 14px;padding:14px;text-align:center}
-h1{margin:0 0 8px;font-size:20px}
+h1{margin:0 0 8px;font-size:24px;font-weight:800}
+.year button{color:var(--ink);font-size:20px}
 .year{display:flex;justify-content:center;align-items:center;gap:14px;font-weight:700}
 .months{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:12px 0}
 @media(min-width:620px){.months{grid-template-columns:repeat(12,1fr)}}
@@ -28,10 +29,11 @@ h1{margin:0 0 8px;font-size:20px}
 .tg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tg div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
 .tg b{display:block;font-size:19px}.tg span,#yr,#status{color:var(--mute);font-size:12px}
+#mo{text-align:center;margin:6px 0 0;font-size:13px}
 #yr,#status{text-align:center;margin:5px 0 0}
 </style>
 <header>
-  <h1>Location Sector Pay</h1>
+  <h1>EZY Sector Tracker</h1>
   <div class="year"><button id="prevY" aria-label="Previous year">‹</button><span id="year"></span><button id="nextY" aria-label="Next year">›</button></div>
 </header>
 <nav class="months" id="months" aria-label="Month"></nav>
@@ -41,22 +43,32 @@ h1{margin:0 0 8px;font-size:20px}
     <div><b id="tNm">0</b><span>Nautical miles</span></div>
     <div><b id="tN">0</b><span>Sectors logged</span></div>
   </div>
+  <p id="mo"></p>
   <p id="yr"></p>
 </section>
 <p id="status">Saved in this browser only</p>
 <style>
 #list{list-style:none;margin:10px 0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-#list li{display:grid;grid-template-columns:62px 1fr;gap:8px;padding:7px 8px;border-top:1px solid var(--line)}
+#list li{display:grid;grid-template-columns:50px minmax(0,1fr);gap:8px;padding:7px 8px;border-top:1px solid var(--line)}
 #list li:first-child{border-top:0}#list li.we{background:var(--wk)}#list li.mon:not(:first-child){border-top:3px solid var(--line)}
 #list li.today{box-shadow:inset 4px 0 var(--accent)}
 .date{padding-top:8px;font-weight:600}.date small{display:block;font-weight:400;color:var(--mute);font-size:12px;line-height:1}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 66px 76px 38px;gap:6px;align-items:center}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 72px 38px;gap:6px;align-items:center}
 .row+.row{margin-top:6px}
 .row select{width:100%;padding:0 4px}
-.nm{font-size:13px;text-align:right;color:var(--mute);white-space:nowrap}
+.pay,.nm{display:block}.nm{font-size:12px;text-align:center;color:var(--mute);white-space:nowrap}
 .pay{text-align:center;border-radius:6px;padding:5px 0;font-weight:600;color:#231206}
 .p2422{background:#f9cb9c}.p3634{background:#f6b26b}.p4542{background:#e69138}.p7570{background:#dd6b10}.p9084{background:#c24a0c;color:#fff}
-.row button{padding:0}.bk{text-align:center}
+.row button{padding:0}
+.we .date small,.we .nm,.we .shift{color:var(--ink)}.pay:not(:empty){border:1px solid #fff}
+.shift{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px;margin-top:6px;font-size:12px;color:var(--mute)}
+.shift label{display:flex;flex-direction:column}.hrs{padding-bottom:9px}
+.shift input{font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:36px;width:90px;padding:0 4px}
+.palm{margin-left:auto;width:38px;padding:0;font-size:18px}
+.off{display:inline-block;background:var(--card);border:2px solid #ff6600;border-radius:8px;padding:6px 10px;font-weight:700;margin-bottom:6px}
+.shift .off{margin:0;align-self:center}
+.menu{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-top:6px}
+.menu button[aria-pressed=true]{background:#ff6600;color:#fff;border-color:#ff6600}.bk{text-align:center}
 </style>
 <ul id="list"></ul>
 <p class="bk"><button id="backup">Download backup</button> <button id="restore">Restore backup</button><input id="file" type="file" accept=".json,application/json" hidden></p>
@@ -69,13 +81,19 @@ const $=id=>document.getElementById(id), money=p=>'£'+(p/100).toLocaleString('e
 const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], now=new Date();
 let year=now.getFullYear(), month=now.getMonth(), data={};
 const extra={}; // unfilled second rows
+let menu=''; // date with the leave menu open
+const OFF={AL:'Annual leave',RDO:'RDO'};
+const get=(days,d)=>({s:[],off:'',start:'',end:'',...(days&&days[d])});
+const mins=e=>{if(!e.start||!e.end)return 0;const t=v=>v.split(':')[0]*60+ +v.split(':')[1];return (t(e.end)-t(e.start)+1440)%1440};
+const dur=m=>m?Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m':'';
 const key=(y=year,m=month)=>y+'-'+String(m+1).padStart(2,'0');
 const opts='<option value="">Select airport…</option>'+Object.keys(A).sort().map(c=>`<option value="${c}">${c} · ${A[c].n}</option>`).join('');
 
-function sum(days){let p=0,nm=0,n=0;Object.values(days||{}).forEach(a=>a.forEach(c=>{if(A[c]){p+=A[c].p;nm+=A[c].nm;n++}}));return{p,nm,n}}
+function sum(days){const t={p:0,nm:0,n:0,m:0,AL:0,RDO:0};Object.values(days||{}).forEach(e=>{e.s.forEach(c=>{if(A[c]){t.p+=A[c].p;t.nm+=A[c].nm;t.n++}});t.m+=mins(e);if(e.off)t[e.off]++});return t}
 function totals(){
   const t=sum(data[key()]);$('tPay').textContent=money(t.p);$('tPayL').textContent=M[month]+' pay';
   $('tNm').textContent=t.nm.toLocaleString('en-GB');$('tN').textContent=t.n;
+  $('mo').textContent=`Shift hours: ${dur(t.m)||'0h'} · Annual leave: ${t.AL} · RDO: ${t.RDO}`;
   let p=0,nm=0;M.forEach((_,i)=>{const s=sum(data[key(year,i)]);p+=s.p;nm+=s.nm});
   $('yr').textContent=`${year} total: ${money(p)} · ${nm.toLocaleString('en-GB')} nm`;
 }
@@ -88,26 +106,63 @@ function render(){
     const date=new Date(year,month,d),wd=date.getDay(),li=document.createElement('li');
     li.className=[wd===0||wd===6?'we':'',wd===1?'mon':'',date.toDateString()===now.toDateString()?'today':''].join(' ');
     li.innerHTML=`<div class="date">${d} ${M[month]}<small>${date.toLocaleDateString('en-GB',{weekday:'short'})}</small></div><div></div>`;
-    const saved=days[d]||[],k=key()+'-'+d,count=Math.max(1,saved.length+(extra[k]?1:0));
-    for(let i=0;i<count;i++)li.lastChild.append(row(d,i,saved[i]||'',count,saved.length));
+    const e=get(days,d),k=key()+'-'+d,box=li.lastChild,count=Math.max(1,e.s.length+(extra[k]?1:0));
+    // a day off hides the empty sector and shift fields, never anything already logged
+    const work=!e.off||e.s.length||e.start||e.end;
+    if(work&&e.off){const o=document.createElement('div');o.className='off';o.textContent='🌴 '+OFF[e.off];box.append(o)}
+    if(work)for(let i=0;i<count;i++)box.append(row(d,i,e.s[i]||'',count,e.s.length));
+    box.append(shift(d,e,work));
+    if(menu===k)box.append(leave(d,e));
     list.append(li);
   }
   totals();
 }
 function row(d,i,code,count,filled){
   const el=document.createElement('div'),a=A[code];el.className='row';
-  el.innerHTML=`<select aria-label="Airport, ${d} ${M[month]}, sector ${i+1}">${opts}</select><span class="nm">${a?a.nm.toLocaleString('en-GB')+' nm':''}</span><span class="pay ${a?a.cls:''}">${a?money(a.p):''}</span>`;
+  el.innerHTML=`<select aria-label="Airport, ${d} ${M[month]}, sector ${i+1}">${opts}</select><span><span class="pay ${a?a.cls:''}">${a?money(a.p):''}</span><span class="nm">${a?a.nm.toLocaleString('en-GB')+' nm':''}</span></span>`;
   const s=el.firstChild;s.value=code;s.onchange=()=>change(d,i,s.value);
   const b=document.createElement('button');
   if(i===0){b.textContent='+';b.title='Add another sector on this date';b.disabled=!filled||count>filled||count>=4;b.onclick=()=>{extra[key()+'-'+d]=1;render()}}
   else{b.textContent='×';b.title='Remove this sector';b.onclick=()=>change(d,i,'')}
   el.append(b);return el;
 }
+function shift(d,e,work){
+  const el=document.createElement('div');el.className='shift';
+  if(work){
+    for(const [f,name] of [['start','Start'],['end','End']]){
+      const l=document.createElement('label'),inp=document.createElement('input');
+      inp.type='time';inp.value=e[f];inp.setAttribute('aria-label',`Shift ${name.toLowerCase()}, ${d} ${M[month]}`);
+      // no full redraw here, so the time picker keeps focus while typing
+      inp.onchange=()=>{update(d,{[f]:inp.value});el.querySelector('.hrs').textContent=dur(mins(get(data[key()],d)));totals()};
+      l.append(name,inp);el.append(l);
+    }
+    const h=document.createElement('span');h.className='hrs';h.textContent=dur(mins(e));el.append(h);
+  }else{
+    const o=document.createElement('span');o.className='off';o.textContent=OFF[e.off];el.append(o);
+  }
+  const b=document.createElement('button'),k=key()+'-'+d;b.className='palm';b.textContent='🌴';
+  b.title='Annual leave or requested day off';b.setAttribute('aria-label',`Annual leave or RDO, ${d} ${M[month]}`);
+  b.setAttribute('aria-expanded',menu===k);b.onclick=()=>{menu=menu===k?'':k;render()};
+  el.append(b);return el;
+}
+function leave(d,e){
+  const el=document.createElement('div');el.className='menu';
+  for(const [v,name] of [['AL','Annual leave'],['RDO','Requested day off'],['','Clear']]){
+    if(!v&&!e.off)continue;
+    const b=document.createElement('button');b.textContent=name;if(v)b.setAttribute('aria-pressed',e.off===v);
+    b.onclick=()=>{menu='';update(d,{off:v});render()};el.append(b);
+  }
+  return el;
+}
+function update(d,patch){
+  const k=key(),days={...data[k]},e={...get(days,d),...patch};
+  if(e.s.length||e.off||e.start||e.end)days[d]=e;else delete days[d];
+  data[k]=days;save();
+}
 function change(d,i,code){
-  const k=key(),days={...data[k]},a=[...(days[d]||[])];
+  const a=[...get(data[key()],d).s];
   if(code)a[i]=code;else a.splice(i,1);
-  if(a.length)days[d]=a;else delete days[d];
-  delete extra[k+'-'+d];data[k]=days;save();render();
+  delete extra[key()+'-'+d];update(d,{s:a});render();
 }
 const KEY='sectorpay';
 function load(){try{data=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){data={}}}
@@ -121,7 +176,10 @@ function clean(o){
   Object.entries(o||{}).forEach(([k,days])=>{
     if(!/^\d{4}-\d{2}$/.test(k))return;
     out[k]={};
-    Object.entries(days||{}).forEach(([d,a])=>{if(Array.isArray(a))out[k][d]=a.filter(c=>Object.hasOwn(A,c))});
+    Object.entries(days||{}).forEach(([d,v])=>{
+      const e=Array.isArray(v)?{s:v}:v||{},time=t=>/^\d\d:\d\d$/.test(t)?t:''; // older entries were just a list of codes
+      out[k][d]={s:Array.isArray(e.s)?e.s.filter(c=>Object.hasOwn(A,c)):[],off:Object.hasOwn(OFF,e.off)?e.off:'',start:time(e.start),end:time(e.end)};
+    });
   });
   return out;
 }
