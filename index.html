@@ -73,6 +73,7 @@ h1{margin:0;font-size:24px;font-weight:800}
 .rates{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--mute)}
 .rates button[aria-pressed=true]{background:#ff6600;color:#fff;border-color:#ff6600}
 .we .com,.we .rates{color:var(--ink)}
+.clear{display:block;margin:8px 0 0 auto;font-size:13px;min-height:34px}
 .shift{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px;margin-top:6px;font-size:12px;color:var(--mute)}
 .shift label{display:flex;flex-direction:column}.hrs{padding-bottom:9px;font-size:11px}
 .shift input{font:inherit;font-size:13px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:36px;width:82px;padding:0 2px}
@@ -133,6 +134,7 @@ function render(){
     if(e.s.length)box.append(rates(d,e));
     box.append(shift(d,e,work));
     if(menu.startsWith(k+'|'))box.append(choices(d,e,menu.split('|')[1]));
+    if(days[d])box.append(clearer(d));
     list.append(li);
   }
   totals();
@@ -197,9 +199,22 @@ function choices(d,e,g){
   return el;
 }
 function update(d,patch){
-  const k=key(),days={...data[k]},e={...get(days,d),...patch};
+  const k=key(),days={...data[k]},had=!!days[d],e={...get(days,d),...patch};
   if(e.s.length||e.off||e.start||e.end)days[d]=e;else delete days[d];
   data[k]=days;save();
+  // typed fields don't redraw the list, so add or remove the Clear day button here
+  const box=$('list').children[d-1]?.lastChild;
+  if(box&&had!==!!days[d]){if(had)box.querySelector('.clear')?.remove();else box.append(clearer(d))}
+}
+function clearer(d){
+  const b=document.createElement('button');b.className='clear';b.textContent='Clear day';
+  b.setAttribute('aria-label',`Clear everything on ${d} ${M[month]}`);
+  b.onclick=()=>{
+    if(!confirm(`Clear everything on ${d} ${M[month]}?`))return;
+    const k=key(),days={...data[k]};delete days[d];data[k]=days;
+    delete extra[k+'-'+d];menu='';save();render();
+  };
+  return b;
 }
 function change(d,i,code){
   const e=get(data[key()],d),a=[...e.s],c=a.map((_,j)=>e.c[j]||0);
