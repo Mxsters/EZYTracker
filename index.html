@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sector Pay Log</title>
+<style>
+:root{--bg:#f6f4f2;--card:#fff;--ink:#1d1b1a;--mute:#6d6764;--line:#e4ded9;--head:#f4cccc;--headink:#3a1c1c;--accent:#b4470a;--wk:#fcefe2}
+@media (prefers-color-scheme:dark){:root{--bg:#151312;--card:#1f1c1b;--ink:#f1ecea;--mute:#a59d99;--line:#35302e;--head:#3b2525;--headink:#f8dede;--accent:#f6a35c;--wk:#292220}}
+:root[data-theme=light]{--bg:#f6f4f2;--card:#fff;--ink:#1d1b1a;--mute:#6d6764;--line:#e4ded9;--head:#f4cccc;--headink:#3a1c1c;--accent:#b4470a;--wk:#fcefe2}
+:root[data-theme=dark]{--bg:#151312;--card:#1f1c1b;--ink:#f1ecea;--mute:#a59d99;--line:#35302e;--head:#3b2525;--headink:#f8dede;--accent:#f6a35c;--wk:#292220}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:720px;margin:0 auto;padding:0 12px 40px}
+button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:38px}
+button{cursor:pointer;padding:0 12px}button:disabled,select:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+header{background:var(--head);color:var(--headink);border-radius:0 0 14px 14px;padding:14px;text-align:center}
+h1{margin:0 0 8px;font-size:20px}
+.year{display:flex;justify-content:center;align-items:center;gap:14px;font-weight:700}
+.months{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:12px 0}
+@media(min-width:620px){.months{grid-template-columns:repeat(12,1fr)}}
+.months button{padding:0}.months button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.totals{position:sticky;top:0;z-index:2;background:var(--bg);padding:6px 0}
+.tg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tg div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+.tg b{display:block;font-size:19px}.tg span,#yr,#status{color:var(--mute);font-size:12px}
+#yr,#status{text-align:center;margin:5px 0 0}
+</style>
+<header>
+  <h1>Location Sector Pay</h1>
+  <div class="year"><button id="prevY" aria-label="Previous year">‹</button><span id="year"></span><button id="nextY" aria-label="Next year">›</button></div>
+</header>
+<nav class="months" id="months" aria-label="Month"></nav>
+<section class="totals" aria-live="polite">
+  <div class="tg">
+    <div><b id="tPay">£0.00</b><span id="tPayL">Month pay</span></div>
+    <div><b id="tNm">0</b><span>Nautical miles</span></div>
+    <div><b id="tN">0</b><span>Sectors logged</span></div>
+  </div>
+  <p id="yr"></p>
+</section>
+<p id="status">Saved in this browser only</p>
+<style>
+#list{list-style:none;margin:10px 0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#list li{display:grid;grid-template-columns:62px 1fr;gap:8px;padding:7px 8px;border-top:1px solid var(--line)}
+#list li:first-child{border-top:0}#list li.we{background:var(--wk)}#list li.mon:not(:first-child){border-top:3px solid var(--line)}
+#list li.today{box-shadow:inset 4px 0 var(--accent)}
+.date{padding-top:8px;font-weight:600}.date small{display:block;font-weight:400;color:var(--mute);font-size:12px;line-height:1}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 66px 76px 38px;gap:6px;align-items:center}
+.row+.row{margin-top:6px}
+.row select{width:100%;padding:0 4px}
+.nm{font-size:13px;text-align:right;color:var(--mute);white-space:nowrap}
+.pay{text-align:center;border-radius:6px;padding:5px 0;font-weight:600;color:#231206}
+.p2422{background:#f9cb9c}.p3634{background:#f6b26b}.p4542{background:#e69138}.p7570{background:#dd6b10}.p9084{background:#c24a0c;color:#fff}
+.row button{padding:0}.bk{text-align:center}
+</style>
+<ul id="list"></ul>
+<p class="bk"><button id="backup">Download backup</button> <button id="restore">Restore backup</button><input id="file" type="file" accept=".json,application/json" hidden></p>
+</div>
+<script>
+// code|name|one-way nm|pay
+const RAW=`AGA|Agadir|1297|45.42;ALC|Alicante|792|36.34;LEI|Almeria|872|36.34;AMS|Amsterdam|283|24.22;AYT|Antalya|1668|75.70;ATH|Athens|1385|45.42;BCN|Barcelona|637|36.34;BRI|Bari|1012|45.42;BSL|Basel|460|36.34;BHD|Belfast City (George Best)|226|24.22;BFS|Belfast Intl|234|24.22;BER|Berlin Brandenburg|605|36.34;BIO|Bilbao|485|36.34;BJV|Bodrum|1542|75.70;BOD|Bordeaux|401|36.34;BUD|Budapest|890|36.34;CPH|Copenhagen|605|36.34;CFU|Corfu|1180|45.42;CHQ|Crete Chania|1496|45.42;HER|Crete Heraklion|1539|75.70;LCA|Cyprus Larnaca|1851|90.84;PFO|Cyprus Paphos|1817|75.70;DLM|Dalaman|1604|75.70;DBV|Dubrovnik|1006|45.42;EDI|Edinburgh|275|24.22;NBE|Enfidha - Hammamet|1078|45.42;FAO|Faro|891|36.34;FUE|Fuerteventura|1464|45.42;GVA|Geneva|467|36.34;GIB|Gibraltar|921|36.34;GLA|Glasgow|276|24.22;LPA|Gran Canaria|1518|75.70;GNB|Grenoble|483|36.34;HRG|Hurghada|2198|90.84;IBZ|Ibiza|770|36.34;INN|Innsbruck|604|36.34;INV|Inverness|373|24.22;IOM|Isle of Man|176|24.22;KGS|Kos|1541|75.70;KRK|Krakow|858|36.34;LRH|La Rochelle|318|24.22;ACE|Lanzarote|1432|45.42;LIS|Lisbon|803|36.34;LYS|Lyon|460|36.34;FNC|Madeira Funchal|1280|45.42;MAD|Madrid|654|36.34;PMI|Majorca Palma|746|36.34;AGP|Malaga|885|36.34;MLA|Malta|1190|45.42;RAK|Marrakech|1210|45.42;MRS|Marseille Provence|575|36.34;MAH|Menorca Mahon|750|36.34;MXP|Milan Malpensa|572|36.34;MUC|Munich|590|36.34;RMU|Murcia Intl|818|36.34;NAP|Naples|945|36.34;NCL|Newcastle|222|24.22;NCE|Nice|613|36.34;CDG|Paris Charles de Gaulle|249|24.22;PSA|Pisa (Tuscany)|704|36.34;OPO|Porto|656|36.34;PRG|Prague|650|36.34;PVK|Preveza|1237|45.42;PUY|Pula|772|36.34;REU|Reus|635|36.34;KEF|Reykjavik Keflavik|984|36.34;RHO|Rhodes|1592|75.70;FCO|Rome Fiumicino|842|36.34;RVN|Rovaniemi|1251|45.42;SID|Sal - Cape Verde|2290|90.84;SZG|Salzburg|649|36.34;JTR|Santorini|1502|75.70;OLB|Sardinia Olbia|808|36.34;SVQ|Seville|849|36.34;SSH|Sharm El Sheikh|2180|90.84;CTA|Sicily Catania|1126|45.42;PMO|Sicily Palermo|1037|45.42;JSI|Skiathos|1319|45.42;SPU|Split|902|36.34;TFS|Tenerife South|1533|75.70;SKG|Thessaloniki|1248|45.42;TIV|Tivat|1028|45.42;TLS|Toulouse|494|36.34;TOS|Tromsø|1258|45.42;TRN|Turin|556|36.34;VCE|Venice Marco Polo|696|36.34;VRN|Verona|651|36.34;VIE|Vienna|773|36.34;ZTH|Zante Zakynthos|1291|45.42;ZRH|Zurich|500|36.34`;
+const A={};RAW.split(';').forEach(s=>{const [c,n,m,p]=s.split('|');A[c]={n,nm:m*2,p:Math.round(p*100),cls:'p'+p.replace('.','')}});
+const $=id=>document.getElementById(id), money=p=>'£'+(p/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], now=new Date();
+let year=now.getFullYear(), month=now.getMonth(), data={};
+const extra={}; // unfilled second rows
+const key=(y=year,m=month)=>y+'-'+String(m+1).padStart(2,'0');
+const opts='<option value="">Select airport…</option>'+Object.keys(A).sort().map(c=>`<option value="${c}">${c} · ${A[c].n}</option>`).join('');
+
+function sum(days){let p=0,nm=0,n=0;Object.values(days||{}).forEach(a=>a.forEach(c=>{if(A[c]){p+=A[c].p;nm+=A[c].nm;n++}}));return{p,nm,n}}
+function totals(){
+  const t=sum(data[key()]);$('tPay').textContent=money(t.p);$('tPayL').textContent=M[month]+' pay';
+  $('tNm').textContent=t.nm.toLocaleString('en-GB');$('tN').textContent=t.n;
+  let p=0,nm=0;M.forEach((_,i)=>{const s=sum(data[key(year,i)]);p+=s.p;nm+=s.nm});
+  $('yr').textContent=`${year} total: ${money(p)} · ${nm.toLocaleString('en-GB')} nm`;
+}
+function render(){
+  $('year').textContent=year;
+  $('months').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===month));
+  const list=$('list'),days=data[key()]||{};list.textContent='';
+  const last=new Date(year,month+1,0).getDate();
+  for(let d=1;d<=last;d++){
+    const date=new Date(year,month,d),wd=date.getDay(),li=document.createElement('li');
+    li.className=[wd===0||wd===6?'we':'',wd===1?'mon':'',date.toDateString()===now.toDateString()?'today':''].join(' ');
+    li.innerHTML=`<div class="date">${d} ${M[month]}<small>${date.toLocaleDateString('en-GB',{weekday:'short'})}</small></div><div></div>`;
+    const saved=days[d]||[],k=key()+'-'+d,count=Math.max(1,saved.length+(extra[k]?1:0));
+    for(let i=0;i<count;i++)li.lastChild.append(row(d,i,saved[i]||'',count,saved.length));
+    list.append(li);
+  }
+  totals();
+}
+function row(d,i,code,count,filled){
+  const el=document.createElement('div'),a=A[code];el.className='row';
+  el.innerHTML=`<select aria-label="Airport, ${d} ${M[month]}, sector ${i+1}">${opts}</select><span class="nm">${a?a.nm.toLocaleString('en-GB')+' nm':''}</span><span class="pay ${a?a.cls:''}">${a?money(a.p):''}</span>`;
+  const s=el.firstChild;s.value=code;s.onchange=()=>change(d,i,s.value);
+  const b=document.createElement('button');
+  if(i===0){b.textContent='+';b.title='Add another sector on this date';b.disabled=!filled||count>filled||count>=4;b.onclick=()=>{extra[key()+'-'+d]=1;render()}}
+  else{b.textContent='×';b.title='Remove this sector';b.onclick=()=>change(d,i,'')}
+  el.append(b);return el;
+}
+function change(d,i,code){
+  const k=key(),days={...data[k]},a=[...(days[d]||[])];
+  if(code)a[i]=code;else a.splice(i,1);
+  if(a.length)days[d]=a;else delete days[d];
+  delete extra[k+'-'+d];data[k]=days;save();render();
+}
+const KEY='sectorpay';
+function load(){try{data=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){data={}}}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(data));$('status').textContent='Saved in this browser'}
+  catch(e){$('status').textContent='Couldn’t save. Download a backup before closing the page.'}
+}
+// keep only months, dates and airport codes the app understands
+function clean(o){
+  const out={};
+  Object.entries(o||{}).forEach(([k,days])=>{
+    if(!/^\d{4}-\d{2}$/.test(k))return;
+    out[k]={};
+    Object.entries(days||{}).forEach(([d,a])=>{if(Array.isArray(a))out[k][d]=a.filter(c=>Object.hasOwn(A,c))});
+  });
+  return out;
+}
+M.forEach((m,i)=>{const b=document.createElement('button');b.textContent=m;b.onclick=()=>{month=i;render()};$('months').append(b)});
+$('prevY').onclick=()=>{year--;render()};$('nextY').onclick=()=>{year++;render()};
+$('backup').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+  a.download='sector-pay-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('restore').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const o=clean(JSON.parse(await f.text()));
+    if(!Object.keys(o).length)throw 0;
+    if(!confirm('Replace the months in this browser with the ones in the backup?'))return;
+    Object.assign(data,o);save();render();
+  }catch(err){$('status').textContent='That file isn’t a sector pay backup.'}
+};
+addEventListener('storage',()=>{load();render()});
+load();render();
+</script>
+</body>
+</html>
