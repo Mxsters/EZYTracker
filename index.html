@@ -19,22 +19,18 @@ button{cursor:pointer;padding:0 12px}button:disabled,select:disabled{opacity:.5}
 <div class="wrap">
 <style>
 header{background:var(--head);color:var(--headink);border-radius:0 0 14px 14px;padding:14px;text-align:center}
-h1{margin:0 0 8px;font-size:24px;font-weight:800}
-.year button{color:var(--ink);font-size:20px}
-.year{display:flex;justify-content:center;align-items:center;gap:14px;font-weight:700}
-.months{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:12px 0}
-@media(min-width:620px){.months{grid-template-columns:repeat(12,1fr)}}
+h1{margin:0;font-size:24px;font-weight:800}
+.months{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 0}
 .months button{padding:0}.months button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .totals{position:sticky;top:0;z-index:2;background:var(--bg);padding:6px 0}
 .tg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tg div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
 .tg b{display:block;font-size:19px}.tg span,#yr,#status{color:var(--mute);font-size:12px}
-#mo{text-align:center;margin:6px 0 0;font-size:13px}
+#mo,#pay{text-align:center;margin:6px 0 0;font-size:13px}#pay{font-weight:700}
 #yr,#status{text-align:center;margin:5px 0 0}
 </style>
 <header>
   <h1>EZY Sector Tracker</h1>
-  <div class="year"><button id="prevY" aria-label="Previous year">‹</button><span id="year"></span><button id="nextY" aria-label="Next year">›</button></div>
 </header>
 <nav class="months" id="months" aria-label="Month"></nav>
 <section class="totals" aria-live="polite">
@@ -43,6 +39,9 @@ h1{margin:0 0 8px;font-size:24px;font-weight:800}
     <div><b id="tNm">0</b><span>Nautical miles</span></div>
     <div><b id="tN">0</b><span>Sectors logged</span></div>
   </div>
+</section>
+<section>
+  <p id="pay"></p>
   <p id="mo"></p>
   <p id="yr"></p>
 </section>
@@ -62,9 +61,9 @@ h1{margin:0 0 8px;font-size:24px;font-weight:800}
 .row button{padding:0}
 .we .date small,.we .nm,.we .shift{color:var(--ink)}.pay:not(:empty){border:1px solid #fff}
 .shift{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px;margin-top:6px;font-size:12px;color:var(--mute)}
-.shift label{display:flex;flex-direction:column}.hrs{padding-bottom:9px}
-.shift input{font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:36px;width:90px;padding:0 4px}
-.palm{margin-left:auto;width:38px;padding:0;font-size:18px}
+.shift label{display:flex;flex-direction:column}.hrs{padding-bottom:9px;font-size:11px}
+.shift input{font:inherit;font-size:13px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:36px;width:82px;padding:0 2px}
+.icons{margin-left:auto;display:flex;gap:6px}.palm{width:38px;padding:0;font-size:18px}
 .off{display:inline-block;background:var(--card);border:2px solid #ff6600;border-radius:8px;padding:6px 10px;font-weight:700;margin-bottom:6px}
 .shift .off{margin:0;align-self:center}
 .menu{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-top:6px}
@@ -79,27 +78,32 @@ const RAW=`AGA|Agadir|1297|45.42;ALC|Alicante|792|36.34;LEI|Almeria|872|36.34;AM
 const A={};RAW.split(';').forEach(s=>{const [c,n,m,p]=s.split('|');A[c]={n,nm:m*2,p:Math.round(p*100),cls:'p'+p.replace('.','')}});
 const $=id=>document.getElementById(id), money=p=>'£'+(p/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
 const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], now=new Date();
-let year=now.getFullYear(), month=now.getMonth(), data={};
+const year=2027, FIRST=2, LAST=8; // contract runs March to September
+const TRAINING_PAY=0; // pence added per training day
+let month=now.getFullYear()===year?Math.min(LAST,Math.max(FIRST,now.getMonth())):FIRST, data={};
 const extra={}; // unfilled second rows
 let menu=''; // date with the leave menu open
-const OFF={AL:'Annual leave',RDO:'RDO'};
+const OFF={AL:'Annual leave',RDO:'RDO',TR:'Training',SB:'Standby'};
+const ICON={AL:'🌴',RDO:'🌴',TR:'📋',SB:'📋'};
+const GROUPS={leave:['🌴','Annual leave or requested day off',[['AL','Annual leave'],['RDO','Requested day off']]],
+  duty:['📋','Training or standby',[['TR','Training'],['SB','Standby']]]};
 const get=(days,d)=>({s:[],off:'',start:'',end:'',...(days&&days[d])});
 const mins=e=>{if(!e.start||!e.end)return 0;const t=v=>v.split(':')[0]*60+ +v.split(':')[1];return (t(e.end)-t(e.start)+1440)%1440};
 const dur=m=>m?Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m':'';
 const key=(y=year,m=month)=>y+'-'+String(m+1).padStart(2,'0');
 const opts='<option value="">Select airport…</option>'+Object.keys(A).sort().map(c=>`<option value="${c}">${c} · ${A[c].n}</option>`).join('');
 
-function sum(days){const t={p:0,nm:0,n:0,m:0,AL:0,RDO:0};Object.values(days||{}).forEach(e=>{e.s.forEach(c=>{if(A[c]){t.p+=A[c].p;t.nm+=A[c].nm;t.n++}});t.m+=mins(e);if(e.off)t[e.off]++});return t}
+function sum(days){const t={p:0,nm:0,n:0,m:0,AL:0,RDO:0,TR:0,SB:0};Object.values(days||{}).forEach(e=>{e.s.forEach(c=>{if(A[c]){t.p+=A[c].p;t.nm+=A[c].nm;t.n++}});t.m+=mins(e);if(e.off)t[e.off]++;if(e.off==='TR')t.p+=TRAINING_PAY});return t}
 function totals(){
-  const t=sum(data[key()]);$('tPay').textContent=money(t.p);$('tPayL').textContent=M[month]+' pay';
+  const t=sum(data[key()]),next=M[month+1];$('tPay').textContent=money(t.p);$('tPayL').textContent=`Paid in ${next}`;
   $('tNm').textContent=t.nm.toLocaleString('en-GB');$('tN').textContent=t.n;
-  $('mo').textContent=`Shift hours: ${dur(t.m)||'0h'} · Annual leave: ${t.AL} · RDO: ${t.RDO}`;
-  let p=0,nm=0;M.forEach((_,i)=>{const s=sum(data[key(year,i)]);p+=s.p;nm+=s.nm});
-  $('yr').textContent=`${year} total: ${money(p)} · ${nm.toLocaleString('en-GB')} nm`;
+  $('pay').textContent=month>FIRST?`Pay due in ${M[month]} (${M[month-1]}’s work): ${money(sum(data[key(year,month-1)]).p)}`:`No pay from this contract due in ${M[month]}`;
+  $('mo').textContent=`Shift hours: ${dur(t.m)||'0h'} · Annual leave: ${t.AL} · RDO: ${t.RDO} · Training: ${t.TR} · Standby: ${t.SB}`;
+  let p=0,nm=0;for(let i=FIRST;i<=LAST;i++){const x=sum(data[key(year,i)]);p+=x.p;nm+=x.nm}
+  $('yr').textContent=`Contract total: ${money(p)} · ${nm.toLocaleString('en-GB')} nm`;
 }
 function render(){
-  $('year').textContent=year;
-  $('months').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===month));
+  $('months').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i+FIRST===month));
   const list=$('list'),days=data[key()]||{};list.textContent='';
   const last=new Date(year,month+1,0).getDate();
   for(let d=1;d<=last;d++){
@@ -107,12 +111,12 @@ function render(){
     li.className=[wd===0||wd===6?'we':'',wd===1?'mon':'',date.toDateString()===now.toDateString()?'today':''].join(' ');
     li.innerHTML=`<div class="date">${d} ${M[month]}<small>${date.toLocaleDateString('en-GB',{weekday:'short'})}</small></div><div></div>`;
     const e=get(days,d),k=key()+'-'+d,box=li.lastChild,count=Math.max(1,e.s.length+(extra[k]?1:0));
-    // a day off hides the empty sector and shift fields, never anything already logged
-    const work=!e.off||e.s.length||e.start||e.end;
-    if(work&&e.off){const o=document.createElement('div');o.className='off';o.textContent='🌴 '+OFF[e.off];box.append(o)}
-    if(work)for(let i=0;i<count;i++)box.append(row(d,i,e.s[i]||'',count,e.s.length));
+    // leave hides the empty fields and training hides the empty sector list; anything already logged stays
+    const flying=!e.off||e.off==='SB'||e.s.length, work=flying||e.off==='TR'||e.start||e.end;
+    if(work&&e.off){const o=document.createElement('div');o.className='off';o.textContent=ICON[e.off]+' '+OFF[e.off];box.append(o)}
+    if(flying)for(let i=0;i<count;i++)box.append(row(d,i,e.s[i]||'',count,e.s.length));
     box.append(shift(d,e,work));
-    if(menu===k)box.append(leave(d,e));
+    if(menu.startsWith(k+'|'))box.append(choices(d,e,menu.split('|')[1]));
     list.append(li);
   }
   totals();
@@ -140,15 +144,20 @@ function shift(d,e,work){
   }else{
     const o=document.createElement('span');o.className='off';o.textContent=OFF[e.off];el.append(o);
   }
-  const b=document.createElement('button'),k=key()+'-'+d;b.className='palm';b.textContent='🌴';
-  b.title='Annual leave or requested day off';b.setAttribute('aria-label',`Annual leave or RDO, ${d} ${M[month]}`);
-  b.setAttribute('aria-expanded',menu===k);b.onclick=()=>{menu=menu===k?'':k;render()};
-  el.append(b);return el;
+  const k=key()+'-'+d,icons=document.createElement('span');icons.className='icons';
+  for(const [g,[icon,name]] of Object.entries(GROUPS)){
+    const b=document.createElement('button'),id=k+'|'+g;b.className='palm';b.textContent=icon;
+    b.title=name;b.setAttribute('aria-label',`${name}, ${d} ${M[month]}`);
+    b.setAttribute('aria-expanded',menu===id);b.onclick=()=>{menu=menu===id?'':id;render()};
+    icons.append(b);
+  }
+  el.append(icons);return el;
 }
-function leave(d,e){
+function choices(d,e,g){
   const el=document.createElement('div');el.className='menu';
-  for(const [v,name] of [['AL','Annual leave'],['RDO','Requested day off'],['','Clear']]){
-    if(!v&&!e.off)continue;
+  const list=GROUPS[g][2];
+  for(const [v,name] of [...list,['','Clear']]){
+    if(!v&&!list.some(x=>x[0]===e.off))continue;
     const b=document.createElement('button');b.textContent=name;if(v)b.setAttribute('aria-pressed',e.off===v);
     b.onclick=()=>{menu='';update(d,{off:v});render()};el.append(b);
   }
@@ -183,8 +192,7 @@ function clean(o){
   });
   return out;
 }
-M.forEach((m,i)=>{const b=document.createElement('button');b.textContent=m;b.onclick=()=>{month=i;render()};$('months').append(b)});
-$('prevY').onclick=()=>{year--;render()};$('nextY').onclick=()=>{year++;render()};
+M.slice(FIRST,LAST+1).forEach((m,i)=>{const b=document.createElement('button');b.textContent=m;b.onclick=()=>{month=i+FIRST;render()};$('months').append(b)});
 $('backup').onclick=()=>{
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
