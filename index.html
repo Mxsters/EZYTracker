@@ -32,7 +32,7 @@ h1{margin:0;font-size:24px;font-weight:800}
 .tg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tg div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
 .tg b{display:block;font-size:19px}.tg span,#yr,#status{color:var(--mute);font-size:12px}
-#mo,#pay{text-align:center;margin:6px 0 0;font-size:13px}#pay{font-weight:700}
+#mo,#pay,#com{text-align:center;margin:6px 0 0;font-size:13px}#pay{font-weight:700}
 #yr,#status{text-align:center;margin:5px 0 0}
 </style>
 <header>
@@ -48,6 +48,7 @@ h1{margin:0;font-size:24px;font-weight:800}
 </section>
 <section>
   <p id="pay"></p>
+  <p id="com"></p>
   <p id="mo"></p>
   <p id="yr"></p>
 </section>
@@ -66,6 +67,12 @@ h1{margin:0;font-size:24px;font-weight:800}
 .p2422{background:#f9cb9c}.p3634{background:#f6b26b}.p4542{background:#e69138}.p7570{background:#dd6b10}.p9084{background:#c24a0c;color:#fff}
 .row button{padding:0}
 .we .date small,.we .nm,.we .shift{color:var(--ink)}.pay:not(:empty){border:1px solid #fff}
+.com{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;font-size:12px;color:var(--mute)}
+.com input{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:36px;width:100px;padding:0 6px}
+.com output{font-weight:700;color:var(--ink)}
+.rates{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--mute)}
+.rates button[aria-pressed=true]{background:#ff6600;color:#fff;border-color:#ff6600}
+.we .com,.we .rates{color:var(--ink)}
 .shift{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px;margin-top:6px;font-size:12px;color:var(--mute)}
 .shift label{display:flex;flex-direction:column}.hrs{padding-bottom:9px;font-size:11px}
 .shift input{font:inherit;font-size:13px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:36px;width:82px;padding:0 2px}
@@ -93,17 +100,19 @@ const OFF={AL:'Annual leave',RDO:'RDO',TR:'Training',SB:'Standby'};
 const ICON={AL:'🌴',RDO:'🌴',TR:'📋',SB:'📋'};
 const GROUPS={leave:['🌴','Annual leave or requested day off',[['AL','Annual leave'],['RDO','Requested day off']]],
   duty:['📋','Training or standby',[['TR','Training'],['SB','Standby']]]};
-const get=(days,d)=>({s:[],off:'',start:'',end:'',...(days&&days[d])});
+const get=(days,d)=>({s:[],c:[],rate:20,off:'',start:'',end:'',...(days&&days[d])});
 const mins=e=>{if(!e.start||!e.end)return 0;const t=v=>v.split(':')[0]*60+ +v.split(':')[1];return (t(e.end)-t(e.start)+1440)%1440};
+const comm=(e,i)=>Math.round((e.c[i]||0)*e.rate/1000);
 const dur=m=>m?Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m':'';
 const key=(y=year,m=month)=>y+'-'+String(m+1).padStart(2,'0');
 const opts='<option value="">Select airport…</option>'+Object.keys(A).sort().map(c=>`<option value="${c}">${c} · ${A[c].n}</option>`).join('');
 
-function sum(days){const t={p:0,nm:0,n:0,m:0,AL:0,RDO:0,TR:0,SB:0};Object.values(days||{}).forEach(e=>{e.s.forEach(c=>{if(A[c]){t.p+=A[c].p;t.nm+=A[c].nm;t.n++}});t.m+=mins(e);if(e.off)t[e.off]++;if(e.off==='TR')t.p+=TRAINING_PAY});return t}
+function sum(days){const t={p:0,com:0,nm:0,n:0,m:0,AL:0,RDO:0,TR:0,SB:0};Object.values(days||{}).forEach(e=>{e.s.forEach((c,i)=>{if(A[c]){t.com+=comm(e,i);t.p+=A[c].p+comm(e,i);t.nm+=A[c].nm;t.n++}});t.m+=mins(e);if(e.off)t[e.off]++;if(e.off==='TR')t.p+=TRAINING_PAY});return t}
 function totals(){
   const t=sum(data[key()]),next=M[month+1];$('tPay').textContent=money(t.p);$('tPayL').textContent=`Paid in ${next}`;
   $('tNm').textContent=t.nm.toLocaleString('en-GB');$('tN').textContent=t.n;
   $('pay').textContent=month>FIRST?`Pay due in ${M[month]} (${M[month-1]}’s work): ${money(sum(data[key(year,month-1)]).p)}`:`No pay from this contract due in ${M[month]}`;
+  $('com').textContent=`Includes ${money(t.com)} commission`;
   $('mo').textContent=`Shift hours: ${dur(t.m)||'0h'} · Annual leave: ${t.AL} · RDO: ${t.RDO} · Training: ${t.TR} · Standby: ${t.SB}`;
   let p=0,nm=0;for(let i=FIRST;i<=LAST;i++){const x=sum(data[key(year,i)]);p+=x.p;nm+=x.nm}
   $('yr').textContent=`Contract total: ${money(p)} · ${nm.toLocaleString('en-GB')} nm`;
@@ -120,7 +129,8 @@ function render(){
     // leave hides the empty fields and training hides the empty sector list; anything already logged stays
     const flying=!e.off||e.off==='SB'||e.s.length, work=flying||e.off==='TR'||e.start||e.end;
     if(work&&e.off){const o=document.createElement('div');o.className='off';o.textContent=ICON[e.off]+' '+OFF[e.off];box.append(o)}
-    if(flying)for(let i=0;i<count;i++)box.append(row(d,i,e.s[i]||'',count,e.s.length));
+    if(flying)for(let i=0;i<count;i++){box.append(row(d,i,e.s[i]||'',count,e.s.length));if(e.s[i])box.append(sales(d,i,e))}
+    if(e.s.length)box.append(rates(d,e));
     box.append(shift(d,e,work));
     if(menu.startsWith(k+'|'))box.append(choices(d,e,menu.split('|')[1]));
     list.append(li);
@@ -135,6 +145,23 @@ function row(d,i,code,count,filled){
   if(i===0){b.textContent='+';b.title='Add another sector on this date';b.disabled=!filled||count>filled||count>=4;b.onclick=()=>{extra[key()+'-'+d]=1;render()}}
   else{b.textContent='×';b.title='Remove this sector';b.onclick=()=>change(d,i,'')}
   el.append(b);return el;
+}
+function sales(d,i,e){
+  const el=document.createElement('label');el.className='com';
+  el.innerHTML=`<span>Commission £</span><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"><output></output>`;
+  const [,inp,out]=el.children,show=x=>{out.textContent='You get '+money(comm(x,i))};
+  inp.value=e.c[i]?(e.c[i]/100).toFixed(2):'';inp.setAttribute('aria-label',`Flight commission total in pounds, ${d} ${M[month]}, sector ${i+1}`);show(e);
+  // no full redraw here, so the keyboard stays open while typing
+  inp.oninput=()=>{const c=[...get(data[key()],d).c];c[i]=Math.max(0,Math.round(inp.value*100))||0;update(d,{c});show(get(data[key()],d));totals()};
+  return el;
+}
+function rates(d,e){
+  const el=document.createElement('div');el.className='rates';el.append('Your commission rate');
+  for(const v of [20,25]){
+    const b=document.createElement('button');b.textContent=v/10+'%';b.setAttribute('aria-pressed',e.rate===v);
+    b.onclick=()=>{update(d,{rate:v});render()};el.append(b);
+  }
+  return el;
 }
 function shift(d,e,work){
   const el=document.createElement('div');el.className='shift';
@@ -175,9 +202,9 @@ function update(d,patch){
   data[k]=days;save();
 }
 function change(d,i,code){
-  const a=[...get(data[key()],d).s];
-  if(code)a[i]=code;else a.splice(i,1);
-  delete extra[key()+'-'+d];update(d,{s:a});render();
+  const e=get(data[key()],d),a=[...e.s],c=a.map((_,j)=>e.c[j]||0);
+  if(code)a[i]=code;else{a.splice(i,1);c.splice(i,1)}
+  delete extra[key()+'-'+d];update(d,{s:a,c});render();
 }
 const KEY='sectorpay';
 function load(){try{data=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){data={}}}
@@ -193,7 +220,8 @@ function clean(o){
     out[k]={};
     Object.entries(days||{}).forEach(([d,v])=>{
       const e=Array.isArray(v)?{s:v}:v||{},time=t=>/^\d\d:\d\d$/.test(t)?t:''; // older entries were just a list of codes
-      out[k][d]={s:Array.isArray(e.s)?e.s.filter(c=>Object.hasOwn(A,c)):[],off:Object.hasOwn(OFF,e.off)?e.off:'',start:time(e.start),end:time(e.end)};
+      const kept=(Array.isArray(e.s)?e.s:[]).map((code,i)=>[code,Array.isArray(e.c)&&e.c[i]>0?Math.round(e.c[i]):0]).filter(x=>Object.hasOwn(A,x[0]));
+      out[k][d]={s:kept.map(x=>x[0]),c:kept.map(x=>x[1]),rate:e.rate===25?25:20,off:Object.hasOwn(OFF,e.off)?e.off:'',start:time(e.start),end:time(e.end)};
     });
   });
   return out;
