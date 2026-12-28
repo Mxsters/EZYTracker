@@ -114,6 +114,7 @@ const TRAINING_PAY=5035; // pence added per training day
 const STANDBY_PAY={S4:1514,S5:3027}; // pence per standby: 4 hours or less, over 4 hours
 const standby=off=>off.startsWith('S');
 const BASIC=146287; // gross basic pay per month, pence
+const PENSION_FROM=4, PENSION_YOU=.02, PENSION_EMPLOYER=.07; // enrolled from 1 May 2027
 let month=now.getFullYear()===year?Math.min(LAST,Math.max(FIRST,now.getMonth())):FIRST, data={};
 const extra={}; // unfilled second rows
 let menu=''; // date with the leave menu open
@@ -281,13 +282,13 @@ function payslips(){
   const out=[];let cumPay=0,cumTax=0;
   for(let m=FIRST;m<=LAST+1;m++){ // October pays September's variable pay
     const v=m>FIRST?sum(data[key(year,m-1)]):sum(),basic=m<=LAST?BASIC:0;
-    const gross=basic+v.p,pension=Math.round(gross*.04),taxable=gross-pension;
+    const gross=basic+v.p,enrolled=m>=PENSION_FROM,pension=enrolled?Math.round(gross*PENSION_YOU):0,employer=enrolled?Math.round(gross*PENSION_EMPLOYER):0,taxable=gross-pension;
     let tax;
     if(!gross)tax=0; // nothing paid, so no payroll run
     else if(m<3)tax=taxOn(taxable,1); // March closes the old tax year: month 1 basis
     else{cumPay+=taxable;const due=taxOn(cumPay,m-2);tax=due-cumTax;cumTax=due} // April on: cumulative
     const ni=niOn(gross);
-    out.push({m,v,basic,gross,pension,tax,ni,net:gross-pension-tax-ni});
+    out.push({m,v,basic,gross,enrolled,pension,employer,tax,ni,net:gross-pension-tax-ni});
   }
   return out;
 }
@@ -300,10 +301,10 @@ function renderSlips(){
     const from=p.m>FIRST?` (${M[p.m-1]})`:'';
     return `<details class="slip" data-m="${p.m}" ${start.includes(p.m)?'open':''}><summary><span>${M[p.m]} ${year}</span><span>Net ${signed(p.net)}</span></summary><table>
       <tr><th colspan="2">Earnings</th></tr>${line('Basic pay',money(p.basic))}${line('Sector pay'+from,money(p.v.sec))}${line('Commission'+from,money(p.v.com))}${line('Standby'+from,money(p.v.sby))}${line('Training'+from,money(p.v.trn))}${line('Gross pay',money(p.gross),'sum')}
-      <tr><th colspan="2">Deductions</th></tr>${line('Workplace pension (4%)',money(p.pension))}${line(p.tax<0?'Tax refund (1263L)':'Income tax (1263L)',money(Math.abs(p.tax)))}${line('National Insurance',money(p.ni))}${line('Total deductions',signed(p.pension+p.tax+p.ni),'sum')}
-      ${line('Net pay',signed(p.net),'net')}</table></details>`;
+      <tr><th colspan="2">Deductions</th></tr>${line(p.enrolled?'Workplace pension (2%)':'Workplace pension (starts May)',money(p.pension))}${line(p.tax<0?'Tax refund (1263L)':'Income tax (1263L)',money(Math.abs(p.tax)))}${line('National Insurance',money(p.ni))}${line('Total deductions',signed(p.pension+p.tax+p.ni),'sum')}
+      ${line('Net pay',signed(p.net),'net')}${p.enrolled?line('EzyJet pension contribution (7%, not taken from pay)',money(p.employer)):''}</table></details>`;
   }).join('')+`<p class="note">Net pay across the contract: ${signed(list.reduce((n,p)=>n+p.net,0))}</p>
-  <p class="note">These are estimates, so check them against the real payslips. They assume a full month's basic pay from March to September, pension taken at 4% of gross before tax, and no student loan or other deductions. October can show a tax refund because it has no basic pay.</p>`;
+  <p class="note">These are estimates, so check them against the real payslips. They assume a full month's basic pay from March to September, pension from May at 2% from you and 7% from EzyJet, both worked out on gross pay with yours taken before tax, and no student loan or other deductions. October can show a tax refund because it has no basic pay.</p>`;
 }
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));
