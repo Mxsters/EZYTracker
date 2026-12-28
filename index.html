@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>EZY Sector Tracker</title>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="apple-touch-icon.png">
@@ -16,7 +16,7 @@
 :root[data-theme=light]{--bg:#f6f4f2;--card:#fff;--ink:#1d1b1a;--mute:#6d6764;--line:#e4ded9;--head:#ff6600;--headink:#fff;--accent:#b4470a;--wk:#ffad66}
 :root[data-theme=dark]{--bg:#151312;--card:#1f1c1b;--ink:#f1ecea;--mute:#a59d99;--line:#35302e;--head:#ff6600;--headink:#fff;--accent:#f6a35c;--wk:#8f3f06}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-.wrap{max-width:720px;margin:0 auto;padding:0 12px 40px}
+.wrap{max-width:720px;margin:0 auto;padding:0 12px calc(90px + env(safe-area-inset-bottom))}
 button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:38px}
 button{cursor:pointer;padding:0 12px}button:disabled,select:disabled{opacity:.5}
 </style>
@@ -24,31 +24,34 @@ button{cursor:pointer;padding:0 12px}button:disabled,select:disabled{opacity:.5}
 <body>
 <div class="wrap">
 <style>
-header{background:var(--head);color:var(--headink);border-radius:0 0 14px 14px;padding:14px;text-align:center}
+header{background:var(--head);color:var(--headink);border-radius:0 0 14px 14px;padding:calc(14px + env(safe-area-inset-top)) 14px 14px;text-align:center}
 h1{margin:0;font-size:24px;font-weight:800}
 .months{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 0}
 .months button{padding:0}.months button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.totals{position:sticky;top:0;z-index:2;background:var(--bg);padding:6px 0}
+.totals{position:sticky;top:env(safe-area-inset-top);z-index:2;background:var(--bg);padding:6px 0}
 .tg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tg div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
-.tg b{display:block;font-size:19px}.tg span,#yr,#status{color:var(--mute);font-size:12px}
-#mo,#pay,#com{text-align:center;margin:6px 0 0;font-size:13px}#pay{font-weight:700}
+.tg b{display:block;font-size:17px}.tg span,#yr,#status{color:var(--mute);font-size:12px}
+#mo,#pay{text-align:center;margin:6px 0 0;font-size:13px}#pay{font-weight:700}
 #yr,#status{text-align:center;margin:5px 0 0}
 </style>
 <header>
   <h1>EZY Sector Tracker</h1>
 </header>
+<main id="schedule">
 <nav class="months" id="months" aria-label="Month"></nav>
 <section class="totals" aria-live="polite">
   <div class="tg">
-    <div><b id="tPay">£0.00</b><span id="tPayL">Month pay</span></div>
+    <div><b id="tSec">£0.00</b><span>Sector pay</span></div>
+    <div><b id="tCom">£0.00</b><span>Commission</span></div>
+    <div><b id="tSby">£0.00</b><span>Standby</span></div>
+    <div><b id="tTrn">£0.00</b><span>Training</span></div>
     <div><b id="tNm">0</b><span>Nautical miles</span></div>
     <div><b id="tN">0</b><span>Sectors logged</span></div>
   </div>
 </section>
 <section>
   <p id="pay"></p>
-  <p id="com"></p>
   <p id="mo"></p>
   <p id="yr"></p>
 </section>
@@ -85,7 +88,21 @@ h1{margin:0;font-size:24px;font-weight:800}
 </style>
 <ul id="list"></ul>
 <p class="bk"><button id="backup">Download backup</button> <button id="restore">Restore backup</button><input id="file" type="file" accept=".json,application/json" hidden></p>
+</main>
+<style>
+.slip{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-top:10px;padding:0 12px}
+.slip summary{display:flex;justify-content:space-between;gap:10px;padding:13px 0;cursor:pointer;font-weight:700}
+.slip table{width:100%;border-collapse:collapse;margin-bottom:12px}
+.slip th{text-align:left;font-size:12px;color:var(--mute);padding:10px 0 2px}
+.slip td{padding:5px 0;border-top:1px solid var(--line)}.slip td+td{text-align:right;white-space:nowrap}
+.slip tr.sum td{font-weight:700}.slip tr.net td{font-size:18px;font-weight:800;border-top:3px solid #ff6600;padding-top:10px}
+.note{font-size:12px;color:var(--mute)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--card);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+.tabs button{min-height:46px;font-weight:700}.tabs button[aria-pressed=true]{background:#ff6600;border-color:#ff6600;color:#fff}
+</style>
+<main id="slips" hidden></main>
 </div>
+<nav class="tabs" aria-label="View"><button data-tab="schedule" aria-pressed="true">📅 Schedule</button><button data-tab="slips" aria-pressed="false">💷 Payslips</button></nav>
 <script>
 // code|name|one-way nm|pay
 const RAW=`AGA|Agadir|1297|45.42;ALC|Alicante|792|36.34;LEI|Almeria|872|36.34;AMS|Amsterdam|283|24.22;AYT|Antalya|1668|75.70;ATH|Athens|1385|45.42;BCN|Barcelona|637|36.34;BRI|Bari|1012|45.42;BSL|Basel|460|36.34;BHD|Belfast City (George Best)|226|24.22;BFS|Belfast Intl|234|24.22;BER|Berlin Brandenburg|605|36.34;BIO|Bilbao|485|36.34;BJV|Bodrum|1542|75.70;BOD|Bordeaux|401|36.34;BUD|Budapest|890|36.34;CPH|Copenhagen|605|36.34;CFU|Corfu|1180|45.42;CHQ|Crete Chania|1496|45.42;HER|Crete Heraklion|1539|75.70;LCA|Cyprus Larnaca|1851|90.84;PFO|Cyprus Paphos|1817|75.70;DLM|Dalaman|1604|75.70;DBV|Dubrovnik|1006|45.42;EDI|Edinburgh|275|24.22;NBE|Enfidha - Hammamet|1078|45.42;FAO|Faro|891|36.34;FUE|Fuerteventura|1464|45.42;GVA|Geneva|467|36.34;GIB|Gibraltar|921|36.34;GLA|Glasgow|276|24.22;LPA|Gran Canaria|1518|75.70;GNB|Grenoble|483|36.34;HRG|Hurghada|2198|90.84;IBZ|Ibiza|770|36.34;INN|Innsbruck|604|36.34;INV|Inverness|373|24.22;IOM|Isle of Man|176|24.22;KGS|Kos|1541|75.70;KRK|Krakow|858|36.34;LRH|La Rochelle|318|24.22;ACE|Lanzarote|1432|45.42;LIS|Lisbon|803|36.34;LYS|Lyon|460|36.34;FNC|Madeira Funchal|1280|45.42;MAD|Madrid|654|36.34;PMI|Majorca Palma|746|36.34;AGP|Malaga|885|36.34;MLA|Malta|1190|45.42;RAK|Marrakech|1210|45.42;MRS|Marseille Provence|575|36.34;MAH|Menorca Mahon|750|36.34;MXP|Milan Malpensa|572|36.34;MUC|Munich|590|36.34;RMU|Murcia Intl|818|36.34;NAP|Naples|945|36.34;NCL|Newcastle|222|24.22;NCE|Nice|613|36.34;CDG|Paris Charles de Gaulle|249|24.22;PSA|Pisa (Tuscany)|704|36.34;OPO|Porto|656|36.34;PRG|Prague|650|36.34;PVK|Preveza|1237|45.42;PUY|Pula|772|36.34;REU|Reus|635|36.34;KEF|Reykjavik Keflavik|984|36.34;RHO|Rhodes|1592|75.70;FCO|Rome Fiumicino|842|36.34;RVN|Rovaniemi|1251|45.42;SID|Sal - Cape Verde|2290|90.84;SZG|Salzburg|649|36.34;JTR|Santorini|1502|75.70;OLB|Sardinia Olbia|808|36.34;SVQ|Seville|849|36.34;SSH|Sharm El Sheikh|2180|90.84;CTA|Sicily Catania|1126|45.42;PMO|Sicily Palermo|1037|45.42;JSI|Skiathos|1319|45.42;SPU|Split|902|36.34;TFS|Tenerife South|1533|75.70;SKG|Thessaloniki|1248|45.42;TIV|Tivat|1028|45.42;TLS|Toulouse|494|36.34;TOS|Tromsø|1258|45.42;TRN|Turin|556|36.34;VCE|Venice Marco Polo|696|36.34;VRN|Verona|651|36.34;VIE|Vienna|773|36.34;ZTH|Zante Zakynthos|1291|45.42;ZRH|Zurich|500|36.34`;
@@ -94,13 +111,16 @@ const $=id=>document.getElementById(id), money=p=>'£'+(p/100).toLocaleString('e
 const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], now=new Date();
 const year=2027, FIRST=2, LAST=8; // contract runs March to September
 const TRAINING_PAY=5035; // pence added per training day
+const STANDBY_PAY={S4:1514,S5:3027}; // pence per standby: 4 hours or less, over 4 hours
+const standby=off=>off.startsWith('S');
+const BASIC=146287; // gross basic pay per month, pence
 let month=now.getFullYear()===year?Math.min(LAST,Math.max(FIRST,now.getMonth())):FIRST, data={};
 const extra={}; // unfilled second rows
 let menu=''; // date with the leave menu open
-const OFF={AL:'Annual leave',RDO:'RDO',TR:'Training',SB:'Standby'};
-const ICON={AL:'🌴',RDO:'🌴',TR:'📋',SB:'📋'};
+const OFF={AL:'Annual leave',RDO:'RDO',TR:'Training',SB:'Standby (choose length)',S4:'Standby 4h or less',S5:'Standby over 4h'};
+const ICON={AL:'🌴',RDO:'🌴',TR:'📋',SB:'📋',S4:'📋',S5:'📋'};
 const GROUPS={leave:['🌴','Annual leave or requested day off',[['AL','Annual leave'],['RDO','Requested day off']]],
-  duty:['📋','Training or standby',[['TR','Training'],['SB','Standby']]]};
+  duty:['📋','Training or standby',[['TR','Training'],['S4','Standby 4h or less'],['S5','Standby over 4h']]]};
 const get=(days,d)=>({s:[],c:[],rate:20,off:'',start:'',end:'',...(days&&days[d])});
 const mins=e=>{if(!e.start||!e.end)return 0;const t=v=>v.split(':')[0]*60+ +v.split(':')[1];return (t(e.end)-t(e.start)+1440)%1440};
 const comm=(e,i)=>Math.round((e.c[i]||0)*e.rate/1000);
@@ -108,15 +128,26 @@ const dur=m=>m?Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m':'';
 const key=(y=year,m=month)=>y+'-'+String(m+1).padStart(2,'0');
 const opts='<option value="">Select airport…</option>'+Object.keys(A).sort().map(c=>`<option value="${c}">${c} · ${A[c].n}</option>`).join('');
 
-function sum(days){const t={p:0,com:0,nm:0,n:0,m:0,AL:0,RDO:0,TR:0,SB:0};Object.values(days||{}).forEach(e=>{e.s.forEach((c,i)=>{if(A[c]){t.com+=comm(e,i);t.p+=A[c].p+comm(e,i);t.nm+=A[c].nm;t.n++}});t.m+=mins(e);if(e.off)t[e.off]++;if(e.off==='TR')t.p+=TRAINING_PAY});return t}
+function sum(days){
+  const t={sec:0,com:0,sby:0,trn:0,p:0,nm:0,n:0,m:0,AL:0,RDO:0,TR:0,SB:0};
+  Object.values(days||{}).forEach(e=>{
+    e.s.forEach((c,i)=>{if(A[c]){t.sec+=A[c].p;t.com+=comm(e,i);t.nm+=A[c].nm;t.n++}});
+    t.m+=mins(e);
+    if(e.off)t[standby(e.off)?'SB':e.off]++;
+    t.sby+=STANDBY_PAY[e.off]||0;
+    if(e.off==='TR')t.trn+=TRAINING_PAY;
+  });
+  t.p=t.sec+t.com+t.sby+t.trn; // all variable pay
+  return t;
+}
 function totals(){
-  const t=sum(data[key()]),next=M[month+1];$('tPay').textContent=money(t.p);$('tPayL').textContent=`Paid in ${next}`;
+  const t=sum(data[key()]),next=M[month+1];
+  $('tSec').textContent=money(t.sec);$('tCom').textContent=money(t.com);$('tSby').textContent=money(t.sby);$('tTrn').textContent=money(t.trn);
   $('tNm').textContent=t.nm.toLocaleString('en-GB');$('tN').textContent=t.n;
-  $('pay').textContent=month>FIRST?`Pay due in ${M[month]} (${M[month-1]}’s work): ${money(sum(data[key(year,month-1)]).p)}`:`No pay from this contract due in ${M[month]}`;
-  $('com').textContent=`Includes ${money(t.com)} commission`;
+  $('pay').textContent=`Variable pay ${money(t.p)}, paid in ${next}`;
   $('mo').textContent=`Shift hours: ${dur(t.m)||'0h'} · Annual leave: ${t.AL} · RDO: ${t.RDO} · Training: ${t.TR} · Standby: ${t.SB}`;
   let p=0,nm=0;for(let i=FIRST;i<=LAST;i++){const x=sum(data[key(year,i)]);p+=x.p;nm+=x.nm}
-  $('yr').textContent=`Contract total: ${money(p)} · ${nm.toLocaleString('en-GB')} nm`;
+  $('yr').textContent=`Contract variable pay: ${money(p)} · ${nm.toLocaleString('en-GB')} nm`;
 }
 function render(){
   $('months').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i+FIRST===month));
@@ -128,7 +159,7 @@ function render(){
     li.innerHTML=`<div class="date">${d} ${M[month]}<small>${date.toLocaleDateString('en-GB',{weekday:'short'})}</small></div><div></div>`;
     const e=get(days,d),k=key()+'-'+d,box=li.lastChild,count=Math.max(1,e.s.length+(extra[k]?1:0));
     // leave hides the empty fields and training hides the empty sector list; anything already logged stays
-    const flying=!e.off||e.off==='SB'||e.s.length, work=flying||e.off==='TR'||e.start||e.end;
+    const flying=!e.off||standby(e.off)||e.s.length, work=flying||e.off==='TR'||e.start||e.end;
     if(work&&e.off){const o=document.createElement('div');o.className='off';o.textContent=ICON[e.off]+' '+OFF[e.off];box.append(o)}
     if(flying)for(let i=0;i<count;i++){box.append(row(d,i,e.s[i]||'',count,e.s.length));if(e.s[i])box.append(sales(d,i,e))}
     if(e.s.length)box.append(rates(d,e));
@@ -192,7 +223,7 @@ function choices(d,e,g){
   const el=document.createElement('div');el.className='menu';
   const list=GROUPS[g][2];
   for(const [v,name] of [...list,['','Clear']]){
-    if(!v&&!list.some(x=>x[0]===e.off))continue;
+    if(!v&&!list.some(x=>x[0]===e.off)&&!(g==='duty'&&e.off==='SB'))continue;
     const b=document.createElement('button');b.textContent=name;if(v)b.setAttribute('aria-pressed',e.off===v);
     b.onclick=()=>{menu='';update(d,{off:v});render()};el.append(b);
   }
@@ -241,6 +272,45 @@ function clean(o){
   });
   return out;
 }
+// Estimated payslips. 2026/27 and 2027/28 thresholds are the same (England, Wales, NI).
+const FREE=105325; // tax code 1263L: monthly tax-free pay, pence
+const BAND=314167; // monthly 20% band before 40% applies
+const taxOn=(pay,n)=>{const x=Math.floor(Math.max(0,pay-n*FREE)/100)*100;return Math.floor(x*.2+Math.max(0,x-n*BAND)*.2)};
+const niOn=g=>Math.round(Math.max(0,Math.min(g,418900)-104800)*.08+Math.max(0,g-418900)*.02);
+function payslips(){
+  const out=[];let cumPay=0,cumTax=0;
+  for(let m=FIRST;m<=LAST+1;m++){ // October pays September's variable pay
+    const v=m>FIRST?sum(data[key(year,m-1)]):sum(),basic=m<=LAST?BASIC:0;
+    const gross=basic+v.p,pension=Math.round(gross*.04),taxable=gross-pension;
+    let tax;
+    if(!gross)tax=0; // nothing paid, so no payroll run
+    else if(m<3)tax=taxOn(taxable,1); // March closes the old tax year: month 1 basis
+    else{cumPay+=taxable;const due=taxOn(cumPay,m-2);tax=due-cumTax;cumTax=due} // April on: cumulative
+    const ni=niOn(gross);
+    out.push({m,v,basic,gross,pension,tax,ni,net:gross-pension-tax-ni});
+  }
+  return out;
+}
+const signed=p=>(p<0?'−':'')+money(Math.abs(p));
+function renderSlips(){
+  const box=$('slips'),open=[...box.querySelectorAll('details[open]')].map(x=>+x.dataset.m);
+  const line=(a,b,c='')=>`<tr class="${c}"><td>${a}</td><td>${b}</td></tr>`;
+  const list=payslips(),start=open.length?open:[now.getFullYear()===year&&list.some(p=>p.m===now.getMonth())?now.getMonth():FIRST];
+  box.innerHTML=list.map(p=>{
+    const from=p.m>FIRST?` (${M[p.m-1]})`:'';
+    return `<details class="slip" data-m="${p.m}" ${start.includes(p.m)?'open':''}><summary><span>${M[p.m]} ${year}</span><span>Net ${signed(p.net)}</span></summary><table>
+      <tr><th colspan="2">Earnings</th></tr>${line('Basic pay',money(p.basic))}${line('Sector pay'+from,money(p.v.sec))}${line('Commission'+from,money(p.v.com))}${line('Standby'+from,money(p.v.sby))}${line('Training'+from,money(p.v.trn))}${line('Gross pay',money(p.gross),'sum')}
+      <tr><th colspan="2">Deductions</th></tr>${line('Workplace pension (4%)',money(p.pension))}${line(p.tax<0?'Tax refund (1263L)':'Income tax (1263L)',money(Math.abs(p.tax)))}${line('National Insurance',money(p.ni))}${line('Total deductions',signed(p.pension+p.tax+p.ni),'sum')}
+      ${line('Net pay',signed(p.net),'net')}</table></details>`;
+  }).join('')+`<p class="note">Net pay across the contract: ${signed(list.reduce((n,p)=>n+p.net,0))}</p>
+  <p class="note">These are estimates, so check them against the real payslips. They assume a full month's basic pay from March to September, pension taken at 4% of gross before tax, and no student loan or other deductions. October can show a tax refund because it has no basic pay.</p>`;
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  for(const id of ['schedule','slips'])$(id).hidden=id!==b.dataset.tab;
+  if(b.dataset.tab==='slips')renderSlips();
+  scrollTo(0,0);
+});
 M.slice(FIRST,LAST+1).forEach((m,i)=>{const b=document.createElement('button');b.textContent=m;b.onclick=()=>{month=i+FIRST;render()};$('months').append(b)});
 $('backup').onclick=()=>{
   const a=document.createElement('a');
@@ -257,7 +327,7 @@ $('file').onchange=async e=>{
     Object.assign(data,o);save();render();
   }catch(err){$('status').textContent='That file isn’t a sector pay backup.'}
 };
-addEventListener('storage',()=>{load();render()});
+addEventListener('storage',()=>{load();render();if(!$('slips').hidden)renderSlips()});
 load();render();
 </script>
 </body>
